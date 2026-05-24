@@ -13,7 +13,7 @@ These specs run inside a real Mudlet instance in GitHub Actions.
 - `agnosticdb_honors_spec.lua`
   Confirms the honors module entry points exist, that direct honors captures update parsed fields such as class, city, house, normalized race, current form, and ranks, that hidden captures preserve omitted stored fields, and that queue startup deduplicates names and queue cancellation clears state.
 - `agnosticdb_highlights_spec.lua`
-  Confirms generated highlight triggers use whole-name regex boundaries so names do not fire inside contractions or larger words.
+  Confirms generated highlight triggers use whole-name regex boundaries, allow possessive names, and avoid firing inside contractions or larger words.
 - `agnosticdb_ingestion_spec.lua`
   Confirms stable `finish_capture()` ingestion paths for citizens lists, captured list-table class rows, including source-preservation behavior, plus direct helper and replacement behavior for personal, city, and house enemies.
 - `agnosticdb_transfer_spec.lua`

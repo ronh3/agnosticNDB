@@ -36,34 +36,57 @@ local function escape_regex(text)
   return (tostring(text or ""):gsub("([\\^%$%(%)%%%.%[%]%*%+%-%?])", "\\%1"))
 end
 
+local function name_trigger_pattern(name)
+  return "(?<![A-Za-z'])" .. escape_regex(name) .. "(?=(?:'[sS])?(?![A-Za-z']))"
+end
+
+local function is_name_boundary_char(char)
+  return char and char ~= "" and char:match("[A-Za-z']") ~= nil
+end
+
+local function has_name_boundaries(text, start_pos, end_pos)
+  local before = start_pos > 1 and text:sub(start_pos - 1, start_pos - 1) or ""
+  if is_name_boundary_char(before) then return false end
+
+  local after = text:sub(end_pos + 1, end_pos + 1)
+  if after == "'" then
+    local possessive_s = text:sub(end_pos + 2, end_pos + 2)
+    if possessive_s:lower() ~= "s" then return false end
+    return not is_name_boundary_char(text:sub(end_pos + 3, end_pos + 3))
+  end
+
+  return not is_name_boundary_char(after)
+end
+
 local function apply_style(name, style)
-  if not line or not name then return end
+  if not line or not name or name == "" then return end
   local escaped_name = escape_lua_pattern(name)
-  local pattern = "%f[%a']" .. escaped_name .. "%f[^%a']"
   local start_pos = 1
   local occurrence = 0
 
   while true do
-    local s, e = line:find(pattern, start_pos)
+    local s, e = line:find(escaped_name, start_pos)
     if not s then break end
     occurrence = occurrence + 1
 
-    local selected = false
-    if type(selectString) == "function" then
-      selectString(name, occurrence)
-      selected = true
-    elseif type(selectSection) == "function" then
-      selectSection(s, e - s + 1)
-      selected = true
-    end
+    if has_name_boundaries(line, s, e) then
+      local selected = false
+      if type(selectString) == "function" then
+        selectString(name, occurrence)
+        selected = true
+      elseif type(selectSection) == "function" then
+        selectSection(s, e - s + 1)
+        selected = true
+      end
 
-    if selected then
-      if style.color then fg(style.color) end
-      if style.bold then setBold(true) end
-      if style.underline then setUnderline(true) end
-      if style.italicize then setItalics(true) end
-      if type(deselect) == "function" then deselect() end
-      resetFormat()
+      if selected then
+        if style.color then fg(style.color) end
+        if style.bold then setBold(true) end
+        if style.underline then setUnderline(true) end
+        if style.italicize then setItalics(true) end
+        if type(deselect) == "function" then deselect() end
+        resetFormat()
+      end
     end
 
     start_pos = e + 1
@@ -132,7 +155,7 @@ function agnosticdb.highlights.reload()
     if name and not ignored[name] then
       local style = style_for(person)
       if style then
-        local id = tempRegexTrigger("(?<![A-Za-z'])" .. escape_regex(name) .. "(?![A-Za-z'])", function()
+        local id = tempRegexTrigger(name_trigger_pattern(name), function()
           apply_style(name, style)
         end)
         agnosticdb.highlights.ids[name] = id
@@ -175,7 +198,7 @@ function agnosticdb.highlights.update(person)
   if not style then return end
 
   agnosticdb.highlights.ids = agnosticdb.highlights.ids or {}
-  local id = tempRegexTrigger("(?<![A-Za-z'])" .. escape_regex(normalized) .. "(?![A-Za-z'])", function()
+  local id = tempRegexTrigger(name_trigger_pattern(normalized), function()
     apply_style(normalized, style)
   end)
   agnosticdb.highlights.ids[normalized] = id

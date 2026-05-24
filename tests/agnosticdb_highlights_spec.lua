@@ -42,7 +42,7 @@ describe("agnosticdb highlights", function()
     _G.line = saved_line
   end)
 
-  it("uses apostrophe-aware boundaries for generated highlight triggers", function()
+  it("uses possessive-aware boundaries for generated highlight triggers", function()
     local seen_pattern
 
     _G.tempRegexTrigger = function(pattern, fn)
@@ -62,7 +62,7 @@ describe("agnosticdb highlights", function()
     agnosticdb.db.upsert_person({ name = "Aren", city = "Ashtan" })
     agnosticdb.highlights.reload()
 
-    assert.are.equal("(?<![A-Za-z'])Aren(?![A-Za-z'])", seen_pattern)
+    assert.are.equal("(?<![A-Za-z'])Aren(?=(?:'[sS])?(?![A-Za-z']))", seen_pattern)
     assert.are.equal(101, agnosticdb.highlights.ids.Aren)
   end)
 
@@ -120,6 +120,55 @@ describe("agnosticdb highlights", function()
     assert.are.same({
       { "fg", "purple" },
       { "bold", true },
+      { "deselect" },
+      { "reset" },
+    }, style_calls)
+  end)
+
+  it("highlights possessive names without selecting embedded word matches", function()
+    local trigger_fn
+    local selected = {}
+    local style_calls = {}
+
+    _G.tempRegexTrigger = function(_, fn)
+      trigger_fn = fn
+      return 303
+    end
+    _G.killTrigger = function() end
+    _G.selectString = function(name, occurrence)
+      table.insert(selected, { name = name, occurrence = occurrence })
+      return 1
+    end
+    _G.fg = function(color)
+      table.insert(style_calls, { "fg", color })
+    end
+    _G.deselect = function()
+      table.insert(style_calls, { "deselect" })
+    end
+    _G.resetFormat = function()
+      table.insert(style_calls, { "reset" })
+    end
+
+    agnosticdb.conf.highlights_enabled = true
+    agnosticdb.conf.highlight = {
+      enemies = {},
+      cities = {
+        ashtan = { color = "cyan" },
+      },
+    }
+
+    agnosticdb.db.upsert_person({ name = "Tes", city = "Ashtan" })
+    agnosticdb.highlights.reload()
+
+    _G.line = "Test Tes's Tesn't Tes."
+    trigger_fn()
+
+    assert.are.same({ { name = "Tes", occurrence = 2 }, { name = "Tes", occurrence = 4 } }, selected)
+    assert.are.same({
+      { "fg", "cyan" },
+      { "deselect" },
+      { "reset" },
+      { "fg", "cyan" },
       { "deselect" },
       { "reset" },
     }, style_calls)
