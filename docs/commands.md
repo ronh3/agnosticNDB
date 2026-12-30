@@ -51,6 +51,8 @@
 - `adb find <text>`: find people by name substring.
 
 ## Highlights
+In `Saibel's` and `'Saibel'`, only `Saibel` receives the configured highlight. Names inside longer words or contractions are skipped.
+
 - `adb highlights on|off`: toggle highlights.
 - `adb highlights reload`: rebuild highlight triggers.
 - `adb highlights clear`: remove all highlight triggers.

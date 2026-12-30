@@ -42,14 +42,13 @@ describe("agnosticdb highlights", function()
     _G.line = saved_line
   end)
 
-  it("uses possessive-aware boundaries for generated highlight triggers", function()
-    local seen_pattern
-
-    _G.tempRegexTrigger = function(pattern, fn)
-      seen_pattern = pattern
-      return 101
+  it("colors only the name when Mudlet receives possessives and quoted names", function()
+    local highlights = {}
+    _G.fg = function(color)
+      local name, offset = getSelection()
+      table.insert(highlights, { name, offset, color })
+      return saved_fg(color)
     end
-    _G.killTrigger = function() end
 
     agnosticdb.conf.highlights_enabled = true
     agnosticdb.conf.highlight = {
@@ -59,11 +58,21 @@ describe("agnosticdb highlights", function()
       },
     }
 
-    agnosticdb.db.upsert_person({ name = "Aren", city = "Ashtan" })
+    agnosticdb.db.upsert_person({ name = "Saibel", city = "Ashtan" })
+    feedTriggers("Saibel's blade glows.\n")
     agnosticdb.highlights.reload()
+    feedTriggers("'Saibel's blade glows.'\n")
+    feedTriggers("You hear 'Saibel'.\n")
+    local prefix = "O'Saibel Saibel'd Saibel'sword "
+    feedTriggers(prefix .. "Saibel'\n")
+    agnosticdb.highlights.clear()
 
-    assert.are.equal("(?<![A-Za-z'])Aren(?=(?:'[sS])?(?![A-Za-z']))", seen_pattern)
-    assert.are.equal(101, agnosticdb.highlights.ids.Aren)
+    assert.are.same({
+      { "Saibel", 0, "red" },
+      { "Saibel", 1, "red" },
+      { "Saibel", #"You hear '", "red" },
+      { "Saibel", #prefix, "red" },
+    }, highlights)
   end)
 
   it("styles matched names by occurrence instead of selectSection offsets", function()

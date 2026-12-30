@@ -37,25 +37,18 @@ local function escape_regex(text)
 end
 
 local function name_trigger_pattern(name)
-  return "(?<![A-Za-z'])" .. escape_regex(name) .. "(?=(?:'[sS])?(?![A-Za-z']))"
-end
-
-local function is_name_boundary_char(char)
-  return char and char ~= "" and char:match("[A-Za-z']") ~= nil
+  -- An apostrophe can quote the name or join it to another word. Keep 's outside the match.
+  return "(?<![A-Za-z])(?<![A-Za-z]')" .. escape_regex(name) .. "(?=(?:'[sS])?(?!'?[A-Za-z]))"
 end
 
 local function has_name_boundaries(text, start_pos, end_pos)
-  local before = start_pos > 1 and text:sub(start_pos - 1, start_pos - 1) or ""
-  if is_name_boundary_char(before) then return false end
+  -- Mirror the trigger for every occurrence on a line, including those inside longer words.
+  local before = text:sub(math.max(1, start_pos - 2), start_pos - 1)
+  if before:match("[A-Za-z]'?$") then return false end
 
-  local after = text:sub(end_pos + 1, end_pos + 1)
-  if after == "'" then
-    local possessive_s = text:sub(end_pos + 2, end_pos + 2)
-    if possessive_s:lower() ~= "s" then return false end
-    return not is_name_boundary_char(text:sub(end_pos + 3, end_pos + 3))
-  end
-
-  return not is_name_boundary_char(after)
+  local after = end_pos + 1
+  if text:find("^'[sS]", after) then after = after + 2 end
+  return not text:find("^'?[A-Za-z]", after)
 end
 
 local function apply_style(name, style)
