@@ -45,9 +45,9 @@ describe("agnosticdb highlights", function()
   it("colors only the name when Mudlet receives possessives and quoted names", function()
     local highlights = {}
     _G.fg = function(color)
+      saved_fg(color)
       local name, offset = getSelection()
-      table.insert(highlights, { name, offset, color })
-      return saved_fg(color)
+      table.insert(highlights, { name, offset, { getFgColor() } })
     end
 
     agnosticdb.conf.highlights_enabled = true
@@ -58,20 +58,21 @@ describe("agnosticdb highlights", function()
       },
     }
 
-    agnosticdb.db.upsert_person({ name = "Saibel", city = "Ashtan" })
-    feedTriggers("Saibel's blade glows.\n")
+    agnosticdb.db.upsert_person({ name = "Saibel", city = "Ashtan" }, { skip_highlight = true })
     agnosticdb.highlights.reload()
+    feedTriggers("Saibel's blade glows.\n")
     feedTriggers("'Saibel's blade glows.'\n")
     feedTriggers("You hear 'Saibel'.\n")
     local prefix = "O'Saibel Saibel'd Saibel'sword "
     feedTriggers(prefix .. "Saibel'\n")
     agnosticdb.highlights.clear()
 
+    local red = { 255, 0, 0 }
     assert.are.same({
-      { "Saibel", 0, "red" },
-      { "Saibel", 1, "red" },
-      { "Saibel", #"You hear '", "red" },
-      { "Saibel", #prefix, "red" },
+      { "Saibel", 0, red },
+      { "Saibel", 1, red },
+      { "Saibel", #"You hear '", red },
+      { "Saibel", #prefix, red },
     }, highlights)
   end)
 
